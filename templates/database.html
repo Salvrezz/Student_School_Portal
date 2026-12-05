@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Database · School Portal{% endblock %}
+{% block content %}
+<h1>Database explorer</h1>
+<p class="sub">Follow the student and course IDs in <code>registration</code>, then match its ID to <code>result.registration_id</code>.</p>
+
+<div class="grid">
+{% for name, t in data.items() %}
+  <section class="card">
+    <h2>{{ name|capitalize }} <span class="count">{{ t.rows|length }} rows</span></h2>
+    <div class="scroll">
+      <table>
+        <tr>{% for c in t.columns %}<th>{{ c }}</th>{% endfor %}</tr>
+        {% for row in t.rows %}
+          <tr>{% for v in row %}<td>{{ v if v is not none else '—' }}</td>{% endfor %}</tr>
+        {% else %}
+          <tr><td colspan="{{ t.columns|length }}" class="empty">No rows yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

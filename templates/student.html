@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Student · School Portal{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Student dashboard</h1>
+    {% if current %}<p class="sub">{{ current.full_name }} · {{ current.matric_number }}</p>{% endif %}
+  </div>
+  <form method="get" class="picker">
+    <label for="student_id">Select student</label>
+    <select id="student_id" name="student_id" onchange="this.form.submit()">
+      {% for s in students %}
+        <option value="{{ s.student_id }}" {{ 'selected' if current and s.student_id == current.student_id }}>{{ s.full_name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if not current %}
+  <section class="card"><p class="empty">No students yet. Add one on the <a href="/admin">Admin</a> page.</p></section>
+{% else %}
+<section class="card">
+  <h2>Register for a course</h2>
+  <p class="sub">{{ term }}</p>
+  {% if courses %}
+  <form method="post" action="/student/register" class="inline-form">
+    <input type="hidden" name="student_id" value="{{ current.student_id }}">
+    <div class="field">
+      <label for="course_id">Course</label>
+      <select id="course_id" name="course_id" class="wide">
+        {% for c in courses %}<option value="{{ c.course_id }}">{{ c.course_title }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn">Register course</button>
+  </form>
+  {% else %}
+    <p class="empty">No courses available yet. An admin needs to add courses first.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>My registrations and results</h2>
+  {% if registrations %}
+  <table>
+    <tr><th>Course</th><th>Term</th><th>Result</th><th>Actions</th></tr>
+    {% for r in registrations %}
+    <tr>
+      <td><b>{{ r.course_title }}</b></td>
+      <td>{{ r.term }}</td>
+      <td>
+        {% if r.grade %}<span class="badge done">{{ r.grade }} · {{ r.score }}</span>
+        {% else %}<span class="badge pending">Pending</span>{% endif %}
+      </td>
+      <td>
+        <form method="post" action="/student/remove" data-msg="Remove {{ r.course_title }} from this student?" onsubmit="return confirm(this.dataset.msg)">
+          <input type="hidden" name="student_id" value="{{ current.student_id }}">
+          <input type="hidden" name="registration_id" value="{{ r.registration_id }}">
+          <button class="btn-outline">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p class="empty">No registrations yet. Pick a course above and select Register course.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

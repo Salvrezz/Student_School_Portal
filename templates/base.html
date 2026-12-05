@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}School Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  {% set p = request.url.path %}
+  <nav>
+    <span class="brand"><b>School Portal</b></span>
+    <div class="nav-links">
+      <a href="/student"  class="{{ 'active' if p.startswith('/student') }}">Student</a>
+      <a href="/lecturer" class="{{ 'active' if p.startswith('/lecturer') }}">Lecturer</a>
+      <a href="/admin"    class="{{ 'active' if p.startswith('/admin') }}">Admin</a>
+      <a href="/database" class="{{ 'active' if p.startswith('/database') }}">Database</a>
+    </div>
+  </nav>
+
+  <main>
+    {% if request.query_params.get('msg') %}
+      <div class="flash {{ request.query_params.get('kind', 'ok') }}">{{ request.query_params.get('msg') }}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    // Auto-refresh the page when the database changes (checks every 3 seconds).
+    let last = null, dirty = false;
+    document.addEventListener("input", () => { dirty = true; });
+
+    async function check() {
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        const { v } = await res.json();
+        const el = document.activeElement;
+        const busy = dirty || (el && ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName));
+        if (last !== null && v !== last && !busy) {
+          // keep the message banner out of the reload URL
+          const url = new URL(location.href);
+          url.searchParams.delete("msg"); url.searchParams.delete("kind");
+          location.href = url.toString();
+          return;
+        }
+        if (last === null || !busy) last = v;
+      } catch (e) { /* server restarting, try again next tick */ }
+    }
+    setInterval(check, 3000);
+    check();
+  </script>
+</body>
+</html>

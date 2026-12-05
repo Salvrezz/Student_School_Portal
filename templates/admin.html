@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Admin · School Portal{% endblock %}
+{% block content %}
+<h1>Admin setup</h1>
+<p class="sub">Create a department, add students and lecturers, and assign lecturers when adding courses.</p>
+
+{% macro dept_options(selected) %}
+  <option value="">No department</option>
+  {% for d in departments %}
+    <option value="{{ d.department_id }}" {{ 'selected' if selected == d.department_id }}>{{ d.department_code }} · {{ d.department_name }}</option>
+  {% endfor %}
+{% endmacro %}
+
+<div class="grid">
+
+  <section class="card">
+    <h2>Edit lecturer details</h2>
+    {% for l in lecturers %}
+    <details>
+      <summary>{{ l.full_name }} · {{ l.email }}</summary>
+      <form method="post" action="/admin/lecturer/update" class="stack">
+        <input type="hidden" name="lecturer_id" value="{{ l.lecturer_id }}">
+        <label>Full name <input name="full_name" value="{{ l.full_name }}" required></label>
+        <label>Email <input type="email" name="email" value="{{ l.email }}" required></label>
+        <label>Department <select name="department_id">{{ dept_options(l.department_id) }}</select></label>
+        <button class="btn">Save changes</button>
+      </form>
+      <form method="post" action="/admin/lecturer/delete" class="delete-form" data-msg="Delete {{ l.full_name }}? Their courses will become unassigned." onsubmit="return confirm(this.dataset.msg)">
+        <input type="hidden" name="lecturer_id" value="{{ l.lecturer_id }}">
+        <button class="btn-outline">Delete lecturer</button>
+      </form>
+    </details>
+    {% else %}
+      <p class="empty">No lecturers yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Edit student details</h2>
+    {% for s in students %}
+    <details>
+      <summary>{{ s.full_name }} · {{ s.matric_number }}</summary>
+      <form method="post" action="/admin/student/update" class="stack">
+        <input type="hidden" name="student_id" value="{{ s.student_id }}">
+        <label>Matric number <input name="matric" value="{{ s.matric_number }}" required></label>
+        <label>Full name <input name="full_name" value="{{ s.full_name }}" required></label>
+        <label>Department <select name="department_id">{{ dept_options(s.department_id) }}</select></label>
+        <button class="btn">Save changes</button>
+      </form>
+      <form method="post" action="/admin/student/delete" class="delete-form" data-msg="Delete {{ s.full_name }} and all their registrations and results?" onsubmit="return confirm(this.dataset.msg)">
+        <input type="hidden" name="student_id" value="{{ s.student_id }}">
+        <button class="btn-outline">Delete student</button>
+      </form>
+    </details>
+    {% else %}
+      <p class="empty">No students yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Add department</h2>
+    <form method="post" action="/admin/department" class="stack">
+      <label>Name <input name="name" required></label>
+      <label>Code <input name="code" maxlength="10" required></label>
+      <label>Office location <input name="office"></label>
+      <button class="btn">Add department</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Add student</h2>
+    <form method="post" action="/admin/student" class="stack">
+      <label>Matric number <input name="matric" required></label>
+      <label>Full name <input name="full_name" required></label>
+      <label>Department <select name="department_id">{{ dept_options(none) }}</select></label>
+      <button class="btn">Add student</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Add lecturer</h2>
+    <form method="post" action="/admin/lecturer" class="stack">
+      <label>Full name <input name="full_name" required></label>
+      <label>Email <input type="email" name="email" required></label>
+      <label>Department <select name="department_id">{{ dept_options(none) }}</select></label>
+      <button class="btn">Add lecturer</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Add course</h2>
+    <form method="post" action="/admin/course" class="stack">
+      <label>Course title <input name="title" placeholder="Database Design and Management" required></label>
+      <label>Lecturer
+        <select name="lecturer_id">
+          <option value="">Unassigned</option>
+          {% for l in lecturers %}<option value="{{ l.lecturer_id }}">{{ l.full_name }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn">Add course</button>
+    </form>
+  </section>
+
+</div>
+
+<section class="card" id="all-students">
+  <h2>All students <span class="count">{{ students|length }} total</span></h2>
+  {% if students %}
+  <div class="scroll">
+    <table>
+      <tr><th>Matric no.</th><th>Full name</th><th>Dept</th><th>Courses</th><th>Actions</th></tr>
+      {% for s in students %}
+      <tr>
+        <td>{{ s.matric_number }}</td>
+        <td><b>{{ s.full_name }}</b></td>
+        <td>{{ s.department_code or '—' }}</td>
+        <td>{{ s.reg_count }}</td>
+        <td>
+          <form method="post" action="/admin/student/delete"
+                data-msg="Remove {{ s.full_name }}?{% if s.reg_count %} This also deletes {{ s.reg_count }} registration(s) and any results.{% endif %}" onsubmit="return confirm(this.dataset.msg)">
+            <input type="hidden" name="student_id" value="{{ s.student_id }}">
+            <button class="btn-outline">Remove student</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No students yet. Use the Add student form above.</p>
+  {% endif %}
+</section>
+
+<section class="card" id="all-courses">
+  <h2>All courses <span class="count">{{ courses|length }} total</span></h2>
+  {% if courses %}
+  <div class="scroll">
+    <table>
+      <tr><th>Course title</th><th>Lecturer</th><th>Registered students</th><th>Actions</th></tr>
+      {% for c in courses %}
+      <tr>
+        <td><b>{{ c.course_title }}</b></td>
+        <td>{{ c.lecturer_name or 'Unassigned' }}</td>
+        <td>{{ c.reg_count }}</td>
+        <td>
+          <form method="post" action="/admin/course/delete"
+                data-msg="Remove {{ c.course_title }}?{% if c.reg_count %} This also deletes {{ c.reg_count }} student registration(s) and any results.{% endif %}" onsubmit="return confirm(this.dataset.msg)">
+            <input type="hidden" name="course_id" value="{{ c.course_id }}">
+            <button class="btn-outline">Remove course</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No courses yet. Use the Add course form above.</p>
+  {% endif %}
+</section>
+{% endblock %}

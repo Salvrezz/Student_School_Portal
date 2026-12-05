@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Lecturer · School Portal{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Lecturer dashboard</h1>
+    {% if current %}<p class="sub">{{ current.full_name }} · {{ current.email }}</p>{% endif %}
+  </div>
+  <form method="get" class="picker">
+    <label for="lecturer_id">Select lecturer</label>
+    <select id="lecturer_id" name="lecturer_id" onchange="this.form.submit()">
+      {% for l in lecturers %}
+        <option value="{{ l.lecturer_id }}" {{ 'selected' if current and l.lecturer_id == current.lecturer_id }}>{{ l.full_name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if not current %}
+  <section class="card"><p class="empty">No lecturers yet. Add one on the <a href="/admin">Admin</a> page.</p></section>
+{% else %}
+<section class="card">
+  <h2>My courses</h2>
+  {% if my_courses %}
+    <p>{% for c in my_courses %}<span class="badge course">{{ c.course_title }}</span> {% endfor %}</p>
+  {% else %}
+    <p class="empty">No courses assigned yet. An admin can assign you when adding a course.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Students and results</h2>
+  <p class="sub">{{ term }}</p>
+  {% if rows %}
+  <table>
+    <tr><th>Matric no.</th><th>Student</th><th>Course</th><th>Grade</th><th>Score (0–100)</th><th>Actions</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.matric_number }}</td>
+      <td>{{ r.full_name }}</td>
+      <td><b>{{ r.course_title }}</b></td>
+      <td>
+        {% if r.grade %}<span class="badge done">{{ r.grade }}</span>
+        {% else %}<span class="badge pending">Pending</span>{% endif %}
+      </td>
+      <td>
+        <form method="post" action="/lecturer/score" class="score-form">
+          <input type="hidden" name="lecturer_id" value="{{ current.lecturer_id }}">
+          <input type="hidden" name="registration_id" value="{{ r.registration_id }}">
+          <input type="number" name="score" min="0" max="100" step="0.01" value="{{ r.score if r.score is not none }}" required>
+          <button class="btn small">Save result</button>
+        </form>
+      </td>
+      <td>
+        {% if r.grade %}
+        <form method="post" action="/lecturer/clear" data-msg="Clear the result for {{ r.full_name }}?" onsubmit="return confirm(this.dataset.msg)">
+          <input type="hidden" name="lecturer_id" value="{{ current.lecturer_id }}">
+          <input type="hidden" name="registration_id" value="{{ r.registration_id }}">
+          <button class="btn-outline">Clear result</button>
+        </form>
+        {% else %}<span class="empty">—</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p class="empty">No students have registered for your courses yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
