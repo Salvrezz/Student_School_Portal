@@ -150,3 +150,7 @@ To change the scale, edit `grade_for()` in `app.py`.
 | `--reload` restarts the server but the page does not change | Refresh the browser tab (F5). Only the database auto-refreshes the page. |
 | `mysql` is not recognized | Use MySQL Workbench or phpMyAdmin, or call `mysql.exe` by its full path. |
 
+## Notes
+
+- Never commit `.env`. It is listed in `.gitignore`.
+- This is a learning project. It has no login, so anyone who can open the site can use the Admin page.
